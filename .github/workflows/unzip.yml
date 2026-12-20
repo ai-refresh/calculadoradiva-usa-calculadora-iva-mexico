@@ -1,37 +1,23 @@
-name: unzip-site
+name: fix-host
 on:
-  push:
-    paths:
-      - 'sr33-github.zip'
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  unzip:
+  fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract site files to root
+      - name: Update host and clean up
         run: |
           set -e
-          ls -la
-          rm -rf /tmp/x && mkdir -p /tmp/x
-          unzip -o sr33-github.zip -d /tmp/x
-          find /tmp/x -type f | sort
-          if [ -f /tmp/x/index.html ]; then
-            cp -a /tmp/x/. .
-          else
-            d=$(dirname "$(find /tmp/x -name index.html | head -1)")
-            echo "Flattening from $d"
-            cp -a "$d"/. .
-          fi
-          rm -f sr33-github.zip
-          rm -rf __MACOSX
-          find . -name .DS_Store -delete
-          ls -la
+          sed -i 's/calculadoradiva\.github\.io/ai-refresh.github.io/g' index.html sitemap.xml robots.txt
+          grep -n "ai-refresh.github.io" index.html sitemap.xml robots.txt || true
+          grep -n "calculadoradiva.github.io" index.html sitemap.xml robots.txt || echo "old host gone"
+          rm -rf .github
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git status --short
-          git commit -m "Extract site files to root" || echo "no changes"
+          git commit -m "Update canonical and sitemap host to ai-refresh.github.io" || echo "no changes"
           git push
