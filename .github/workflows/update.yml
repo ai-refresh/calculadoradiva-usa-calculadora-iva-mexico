@@ -1,0 +1,41 @@
+name: cycle-update
+on:
+  push:
+    paths:
+      - 'sr33-cycle-sr34.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract update to root
+        run: |
+          set -e
+          ls -la
+          rm -rf /tmp/x && mkdir -p /tmp/x
+          unzip -o sr33-cycle-sr34.zip -d /tmp/x
+          find /tmp/x -type f | sort
+          if [ -f /tmp/x/index.html ]; then
+            cp -a /tmp/x/. .
+          else
+            d=$(dirname "$(find /tmp/x -name index.html | head -1)")
+            echo "Flattening from $d"
+            cp -a "$d"/. .
+          fi
+          sed -i 's/calculadoradiva\.github\.io/ai-refresh.github.io/g' index.html sitemap.xml robots.txt || true
+          grep -ni "netlify" index.html || echo "no netlify string"
+          grep -ni "calculadora-de-iva-mexico" index.html || true
+          grep -ni "ai-refresh.github.io" index.html sitemap.xml robots.txt || true
+          rm -f sr33-cycle-sr34.zip
+          rm -rf __MACOSX .github
+          find . -name .DS_Store -delete
+          ls -la
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update cycle link to Sr34 Netlify" || echo "no changes"
+          git push
